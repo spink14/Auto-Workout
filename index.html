@@ -1,0 +1,755 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Garage Lift">
+<meta name="theme-color" content="#0f1115">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>Garage Lift</title>
+<style>
+:root{--bg:#0f1115;--card:#181b22;--card2:#222731;--text:#e9ecf1;--muted:#8b93a3;--accent:#4f8cff;--good:#2ec27e;--bad:#e5534b;--warn:#e0a03a;--line:#2a2f3a}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text);font:16px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif}
+body{padding:calc(env(safe-area-inset-top) + 8px) calc(env(safe-area-inset-right) + 14px) calc(env(safe-area-inset-bottom) + 150px) calc(env(safe-area-inset-left) + 14px);touch-action:manipulation}
+h1{font-size:26px;margin:6px 0 2px}
+h2{font-size:19px;margin:0 0 4px}
+h3{font-size:15px;margin:16px 0 8px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+p{margin:6px 0}
+.muted{color:var(--muted)}
+.small{font-size:13px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin:12px 0}
+.row{display:flex;align-items:center;gap:10px}
+.between{justify-content:space-between}
+.grow{flex:1;min-width:0}
+button{font:inherit;color:inherit;border:0;border-radius:12px;background:var(--card2);padding:12px 14px;cursor:pointer}
+button.primary{background:var(--accent);color:#fff;font-weight:700;font-size:18px;width:100%;padding:16px}
+button.good{background:var(--good);color:#06210f;font-weight:700;width:100%;padding:16px;font-size:18px}
+button.ghost{background:transparent;color:var(--muted);padding:8px}
+button.danger{background:transparent;color:var(--bad);border:1px solid var(--bad)}
+button.full{width:100%}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+.pill{display:inline-block;font-size:12px;padding:2px 8px;border-radius:99px;background:var(--card2);color:var(--muted);vertical-align:middle}
+.pill.opt{color:var(--warn)}
+.pill.main{color:var(--accent)}
+.note{font-size:13px;color:var(--muted);margin-top:6px}
+.alert{background:#2a2213;border:1px solid #5a4418;color:#f0c97a;border-radius:12px;padding:10px 12px;font-size:14px;margin:8px 0}
+.weight{font-size:24px;font-weight:800;background:none;padding:0;text-align:left}
+.weight small{font-size:13px;font-weight:500;color:var(--muted)}
+.plates{font-size:13px;color:var(--muted)}
+.sets{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.set{width:56px;height:56px;border-radius:50%;border:2px solid var(--line);background:var(--card2);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:19px;color:var(--muted);user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+.set.hit{background:var(--good);border-color:var(--good);color:#06210f}
+.set.miss{background:var(--bad);border-color:var(--bad);color:#fff}
+.set .t{font-size:12px;font-weight:600}
+.warm{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.chip{font-size:13px;padding:6px 10px;border-radius:99px;background:var(--card2);color:var(--muted);border:1px solid var(--line)}
+.chip.on{background:#1d3324;color:#7fd8a5;border-color:#2b5a3b;text-decoration:line-through}
+.list{list-style:none;margin:0;padding:0}
+.list li{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}
+.list li:last-child{border-bottom:0}
+.list .r{color:var(--muted);text-align:right;white-space:nowrap}
+.dots{display:flex;gap:6px;margin-top:6px}
+.dot{width:30px;height:30px;border-radius:50%;background:var(--card2);display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--muted)}
+.dot.on{background:var(--good);color:#06210f;font-weight:700}
+.dot.today{outline:2px solid var(--accent)}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:rgba(18,20,26,.96);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:10}
+nav button{flex:1;background:none;border-radius:0;padding:12px 0 10px;font-size:13px;color:var(--muted)}
+nav button.on{color:var(--accent);font-weight:700}
+#rest{position:fixed;left:10px;right:10px;bottom:calc(env(safe-area-inset-bottom) + 58px);background:#1b2a45;border:1px solid #2f4f86;border-radius:16px;padding:10px 12px;display:flex;align-items:center;gap:10px;z-index:9}
+#rest[hidden]{display:none}
+#rest.done{background:#173322;border-color:#2b6b44;animation:pulse 1s infinite}
+#rest .time{font-size:28px;font-weight:800;font-variant-numeric:tabular-nums;flex:1}
+#rest button{padding:8px 10px;font-size:14px}
+@keyframes pulse{50%{opacity:.75}}
+input[type=number]{font:inherit;width:90px;padding:8px;border-radius:10px;border:1px solid var(--line);background:var(--card2);color:var(--text);text-align:right}
+.res{display:flex;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.res:last-child{border-bottom:0}
+.res .ic{font-size:18px;width:22px;text-align:center}
+details summary{cursor:pointer;color:var(--accent);padding:6px 0}
+.hdr-time{font-variant-numeric:tabular-nums;color:var(--muted)}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<div id="rest" hidden>
+  <div class="time" id="restTime">0:00</div>
+  <button data-act="restAdd" data-v="-30">−30</button>
+  <button data-act="restAdd" data-v="30">+30</button>
+  <button data-act="restSkip">Skip</button>
+</div>
+<nav id="nav">
+  <button data-act="nav" data-v="today">Today</button>
+  <button data-act="nav" data-v="history">History</button>
+  <button data-act="nav" data-v="settings">Settings</button>
+</nav>
+<input type="file" id="importFile" accept="application/json,.json" hidden>
+
+<script>
+'use strict';
+/* =====================================================================
+   PROGRAM DEFINITION
+   ===================================================================== */
+const KEY = 'garageLift.v1';
+const DAY_MS = 86400000;
+const BAR = 45;
+const PLATES = [45, 35, 25, 10, 5, 2.5];
+
+// scheme:
+//  wave   = +inc after success, drop 10% after any miss (your bench scheme)
+//  linear = +inc after success, repeat after a miss, reset -10% after 2 misses in a row
+//  double = double progression: add reps within [min,max]; when every set hits max, add weight & reset reps
+const LIFTS = {
+  benchHeavy: {name:'Bench Press — Heavy', equip:'barbell', scheme:'wave',   start:205, inc:5},
+  benchVol:   {name:'Bench Press — Volume',equip:'barbell', scheme:'linear', start:180, inc:5},
+  squat:      {name:'Back Squat',          equip:'barbell', scheme:'linear', start:185, inc:5},
+  ohp:        {name:'Overhead Press',      equip:'barbell', scheme:'double', start:85,  inc:5, min:5, max:8},
+  row:        {name:'Barbell Row',         equip:'barbell', scheme:'linear', start:145, inc:5},
+  rdl:        {name:'Romanian Deadlift',   equip:'barbell', scheme:'linear', start:135, inc:10},
+  pullup:     {name:'Pull-Up',             equip:'bodyweight', scheme:'double', start:0, inc:5, min:8, max:12, startReps:10, maxW:70},
+  dbRow:      {name:'One-Arm DB Row',      equip:'dumbbell', scheme:'double', start:50, inc:5, min:8, max:12, maxW:70},
+  hammer:     {name:'DB Hammer Curl',      equip:'dumbbell', each:true, scheme:'double', start:25, inc:5, min:8, max:12, maxW:70},
+  lateral:    {name:'DB Lateral Raise',    equip:'dumbbell', each:true, scheme:'double', start:15, inc:5, min:12, max:20, maxW:70},
+  pushdown:   {name:'Cable Rope Pushdown', equip:'cable', scheme:'double', start:30, inc:5, min:10, max:15},
+  facepull:   {name:'Cable Face Pull',     equip:'cable', scheme:'double', start:25, inc:5, min:12, max:20},
+  cableCrunch:{name:'Kneeling Cable Crunch',equip:'cable', scheme:'double', start:40, inc:5, min:10, max:15},
+  hkr:        {name:'Hanging Knee Raise',  equip:'none', scheme:'double', start:0, inc:0, min:8, max:15},
+  plank:      {name:'Plank',               equip:'none', scheme:'double', start:0, inc:0, min:30, max:60, unit:'sec'},
+  deadbug:    {name:'Dead Bug',            equip:'none', scheme:'double', start:0, inc:0, min:8, max:12, unit:'/side'},
+};
+
+const DAYS = [
+  {name:'Day 1 · Push', sub:'Heavy Bench + Squat', items:[
+    {lift:'benchHeavy', sets:2, reps:3, rest:180, main:true,
+      note:'Top sets. Both sets of 3 → +5 lb next time. Miss → drop 10% and work back up.'},
+    {lift:'benchHeavy', label:'Bench Press — Back-off', pct:0.8, sets:2, reps:8, rest:120, noProg:true,
+      note:'~80% of your top sets. Smooth reps, same setup.'},
+    {lift:'squat', sets:3, reps:5, rest:180, main:true,
+      note:'High-bar, heels elevated. Exhale and brace with ribs down, glutes lightly on: keep the pelvis neutral, not arched. 3×5 → +5 lb.'},
+    {lift:'pushdown', sets:3, rest:60, optional:true, note:'Plates on the cable pin.'},
+    {lift:'hkr', sets:3, rest:60, note:'Curl the pelvis up at the top (posterior tilt). Slow down, no swinging.'},
+  ]},
+  {name:'Day 2 · Pull', sub:'Rows + Squat Form', items:[
+    {lift:'row', sets:3, reps:8, rest:150, main:true,
+      note:'Flat back, bar to lower chest/upper belly. 3×8 → +5 lb.'},
+    {lift:'pullup', sets:3, rest:120,
+      note:'Full hang to chin over bar. Hit 12 on every set → add 5 lb (DB between feet).'},
+    {lift:'squat', label:'Squat — Form Work', pct:0.8, sets:3, reps:5, rest:120, noProg:true,
+      note:'~80% of your squat. 3-sec descent, 1-sec pause at the bottom. Keep ribs stacked over pelvis and stay tall. Film from the side now and then.'},
+    {lift:'hammer', sets:3, rest:60, optional:true},
+    {lift:'cableCrunch', sets:3, rest:60, note:'Round the spine: bring ribs to pelvis. Hips stay still.'},
+  ]},
+  {name:'Day 3 · Push', sub:'Overhead Press + Bench Volume', items:[
+    {lift:'ohp', sets:3, rest:150, main:true,
+      note:'Strict. Squeeze glutes, ribs down, don’t lean back (same anterior-tilt fix as squat). All sets at 8 → +5 lb.'},
+    {lift:'benchVol', sets:3, reps:5, rest:150, main:true,
+      note:'Volume work: crisp reps, pause briefly on the chest. 3×5 → +5 lb.'},
+    {lift:'lateral', sets:3, rest:60, optional:true},
+    {lift:'plank', sets:3, rest:45, note:'Squeeze glutes, tuck the pelvis slightly. Quality > time.'},
+  ]},
+  {name:'Day 4 · Pull', sub:'RDL + Pull-Ups', items:[
+    {lift:'rdl', sets:3, reps:8, rest:150, main:true,
+      note:'Push hips back, soft knees, bar close to legs. Stop when the hamstrings are tight, before the back rounds. 3×8 → +10 lb.'},
+    {lift:'pullup', sets:3, rest:120},
+    {lift:'dbRow', sets:3, rest:60, note:'Knee and hand on the bench. Pull to the hip. Reps are per arm.'},
+    {lift:'facepull', sets:3, rest:60, optional:true, note:'Rope at face height, pull apart toward your ears.'},
+    {lift:'deadbug', sets:3, rest:45, note:'Low back pressed to the floor the whole time.'},
+  ]},
+];
+
+/* =====================================================================
+   STATE
+   ===================================================================== */
+function freshState(){ return {version:1, lifts:{}, sessions:[], lastDayIdx:-1, active:null, lastBackup:null}; }
+function load(){
+  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.lifts && s.sessions) return s; } catch(e){}
+  return freshState();
+}
+let state = load();
+function save(){ localStorage.setItem(KEY, JSON.stringify(state)); }
+let view = 'today';
+let summary = null;
+
+/* =====================================================================
+   HELPERS
+   ===================================================================== */
+const clamp = (x,a,b)=>Math.max(a,Math.min(b,x));
+const esc = s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function dayStamp(d){ d=new Date(d); return Math.round(new Date(d.getFullYear(),d.getMonth(),d.getDate()).getTime()/DAY_MS); }
+function daysSince(iso){ return dayStamp(new Date()) - dayStamp(iso); }
+function fmtDate(iso){ return new Date(iso).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'}); }
+function mmss(s){ s=Math.max(0,Math.round(s)); return Math.floor(s/60)+':'+String(s%60).padStart(2,'0'); }
+
+// Reduce weights when a lift hasn't been trained in a while.
+// A normal rotation (3–4x/week) brings each lift around every 7–10 days.
+function gapFactor(days){
+  if (days <= 12) return 1;     // normal: keep progressing
+  if (days <= 18) return 0.95;  // ~2 weeks: -5%
+  if (days <= 28) return 0.90;  // 3–4 weeks: -10%
+  if (days <= 42) return 0.85;  // ~5–6 weeks: -15%
+  if (days <= 90) return 0.80;  // up to 3 months: -20%
+  return 0.70;                  // long layoff: -30%
+}
+
+function roundW(L, w, down){
+  if (L.equip === 'none') return 0;
+  const step = L.equip === 'barbell' ? 5 : (L.inc || 5);
+  const x = (down ? Math.floor(w/step + 1e-9) : Math.round(w/step)) * step;
+  const min = L.equip === 'barbell' ? BAR : (L.equip === 'bodyweight' ? 0 : 5);
+  return clamp(x, min, L.maxW || 9999);
+}
+
+function fmtWeight(L, w){
+  switch (L.equip){
+    case 'barbell': return w + ' lb';
+    case 'dumbbell': return w + ' lb' + (L.each ? ' each' : ' DB');
+    case 'cable': return w + ' lb on pin';
+    case 'bodyweight': return w > 0 ? 'BW + ' + w + ' lb' : 'Bodyweight';
+    default: return 'Bodyweight';
+  }
+}
+function unitOf(L){ return L.unit === 'sec' ? 's' : (L.unit || ''); }
+function fmtTargets(L, t){
+  const u = unitOf(L);
+  return t.every(x=>x===t[0]) ? `${t.length} × ${t[0]}${u}` : t.map(x=>x+u).join(', ');
+}
+
+function platesFor(w){
+  if (w <= BAR) return 'Empty bar';
+  let per = (w - BAR) / 2; const out = [];
+  for (const p of PLATES){ while (per >= p - 1e-9){ out.push(p); per -= p; } }
+  return out.join(' + ') + ' / side';
+}
+
+function warmups(w){
+  const L = {equip:'barbell'};
+  const out = [[BAR, 10]];
+  for (const [p, r] of [[0.5,5],[0.7,3],[0.85,2]]){
+    const x = roundW(L, w*p);
+    if (x > out[out.length-1][0] && x < w) out.push([x, r]);
+  }
+  return w > BAR ? out : [];
+}
+
+function labelOf(item){ return item.label || LIFTS[item.lift].name; }
+
+/* =====================================================================
+   RECOMMENDATION ENGINE
+   ===================================================================== */
+function liftRec(id, nSets, fixedReps){
+  const L = LIFTS[id], s = state.lifts[id];
+  let weight = (s && s.next != null) ? s.next : L.start;
+  let gap = null, factor = 1;
+  if (s && s.lastDate){ gap = daysSince(s.lastDate); factor = gapFactor(gap); }
+  let base = (L.scheme === 'double' && s && s.targets) ? s.targets : [];
+  if (factor < 1 && s.last != null){
+    weight = Math.min(weight, roundW(L, s.last * factor, true));
+    base = [];
+  }
+  const targets = [];
+  for (let i=0; i<nSets; i++){
+    if (fixedReps) targets.push(fixedReps);
+    else {
+      const t = base[i] ?? base[base.length-1] ?? (L.startReps || L.min);
+      targets.push(clamp(t, L.min, L.max));
+    }
+  }
+  return {weight, targets, gap, factor};
+}
+
+function buildEntry(item){
+  const L = LIFTS[item.lift];
+  let r;
+  if (item.pct){
+    const p = liftRec(item.lift, 1, 1);
+    r = {weight: roundW(L, p.weight * item.pct), targets: Array(item.sets).fill(item.reps), gap:p.gap, factor:p.factor};
+  } else r = liftRec(item.lift, item.sets, item.reps);
+  return {lift:item.lift, weight:r.weight, targets:r.targets, sets:Array(item.sets).fill(null),
+          gap:r.gap, factor:r.factor, warm:[], manual:false};
+}
+
+function applyResult(id, e, dateISO){
+  const L = LIFTS[id], prev = state.lifts[id] || {};
+  let fs = prev.failStreak || 0;
+  const done = e.weight, got = e.sets.map(r=>r ?? 0), tg = e.targets;
+  const hit = got.every((r,i)=>r >= tg[i]);
+  const W = w=>fmtWeight(L, w);
+  let next = done, targets = null, ok = hit, msg;
+
+  if (L.scheme === 'wave'){
+    fs = 0;
+    if (hit){ next = done + L.inc; msg = `All reps hit → ${W(next)} next time`; }
+    else { next = roundW(L, done*0.9); msg = `Missed → drop 10% to ${W(next)} and build back up`; }
+  } else if (L.scheme === 'linear'){
+    if (hit){ fs = 0; next = done + L.inc; msg = `All reps hit → ${W(next)} next time`; }
+    else {
+      fs++;
+      if (fs >= 2){ next = roundW(L, done*0.9); fs = 0; msg = `Missed twice in a row → reset to ${W(next)} and build back up`; }
+      else msg = `Missed → repeat ${W(done)} next time`;
+    }
+  } else { // double progression
+    const step = L.unit === 'sec' ? 5 : 1;
+    const minW = L.equip === 'bodyweight' ? 0 : 5;
+    if (got.every(r=>r >= L.max)){
+      ok = true; fs = 0;
+      if (L.inc > 0 && done + L.inc <= (L.maxW || 9999)){
+        next = done + L.inc; targets = got.map(()=>L.min);
+        msg = `Top of range! → ${W(next)}, back to ${L.min}${unitOf(L)}`;
+      } else {
+        targets = got.map(()=>L.max);
+        msg = L.inc > 0 ? 'Maxed out on weight: slow the tempo or add a pause' : 'Maxed out: slow it down or make it harder';
+      }
+    } else if (got.some(r=>r < L.min)){
+      ok = false; fs++;
+      if (fs >= 2 && L.inc > 0 && done - L.inc >= minW){
+        next = done - L.inc; targets = got.map(()=>L.min); fs = 0;
+        msg = `Below range twice → drop to ${W(next)}`;
+      } else {
+        targets = got.map(r=>clamp(r+step, L.min, L.max));
+        msg = `Below range → same weight, aim for ${L.min}${unitOf(L)}+`;
+      }
+    } else {
+      ok = true; fs = 0;
+      targets = got.map(r=>clamp(r+step, L.min, L.max));
+      msg = `Next time beat it: ${targets.join(' / ')}${unitOf(L)} @ ${W(next)}`;
+    }
+  }
+  state.lifts[id] = {next, last:done, lastDate:dateISO, failStreak:fs, targets};
+  return {ok, msg};
+}
+
+function nextDayIdx(){ return (state.lastDayIdx + 1) % DAYS.length; }
+
+function estMinutes(day, withOptional){
+  let sec = 0;
+  for (const it of day.items){
+    if (it.optional && !withOptional) continue;
+    sec += it.sets * (it.rest + 50);
+    if (it.main) sec += 240; // warm-up sets
+  }
+  return Math.round(sec / 60 / 5) * 5;
+}
+
+/* =====================================================================
+   WORKOUT ACTIONS
+   ===================================================================== */
+function startWorkout(dayIdx){
+  const day = DAYS[dayIdx];
+  state.active = {dayIdx, start:new Date().toISOString(), entries: day.items.map(buildEntry), rest:null};
+  save(); view = 'today'; keepAwake(true); render(); window.scrollTo(0,0);
+}
+
+function tapSet(ei, si){
+  const a = state.active; if (!a) return;
+  const e = a.entries[ei], item = DAYS[a.dayIdx].items[ei], L = LIFTS[e.lift];
+  const step = L.unit === 'sec' ? 5 : 1;
+  const cur = e.sets[si];
+  unlockAudio();
+  if (cur == null){ e.sets[si] = e.targets[si]; startRest(item.rest); }
+  else if (cur <= 0) e.sets[si] = null;
+  else e.sets[si] = Math.max(0, cur - step);
+  save(); render();
+}
+
+function editSetReps(ei, si){
+  const a = state.active; if (!a) return;
+  const e = a.entries[ei], item = DAYS[a.dayIdx].items[ei];
+  const L = LIFTS[e.lift];
+  const v = prompt(`Set ${si+1}: how many ${L.unit==='sec'?'seconds':'reps'}? (blank = clear)`, e.sets[si] ?? e.targets[si]);
+  if (v === null) return;
+  if (v.trim() === ''){ e.sets[si] = null; }
+  else {
+    const n = parseInt(v, 10); if (isNaN(n) || n < 0) return;
+    const wasEmpty = e.sets[si] == null; e.sets[si] = n;
+    if (wasEmpty) startRest(item.rest);
+  }
+  save(); render();
+}
+
+function editWeight(ei){
+  const a = state.active; const e = a.entries[ei]; const L = LIFTS[e.lift];
+  if (L.equip === 'none') return;
+  const v = prompt(`Weight for ${labelOf(DAYS[a.dayIdx].items[ei])} (lb)` + (L.equip==='bodyweight'?' (added to bodyweight)':''), e.weight);
+  if (v === null) return;
+  const n = parseFloat(v); if (isNaN(n) || n < 0) return;
+  e.weight = n; e.manual = true;
+  // keep back-off / derived sets in sync with the main lift
+  DAYS[a.dayIdx].items.forEach((it, i)=>{
+    const o = a.entries[i];
+    if (it.pct && it.lift === e.lift && i !== ei && !o.manual) o.weight = roundW(L, n * it.pct);
+  });
+  save(); render();
+}
+
+function toggleWarm(ei, wi){
+  const e = state.active.entries[ei];
+  e.warm[wi] = !e.warm[wi]; save(); render();
+}
+
+function finishWorkout(){
+  const a = state.active; if (!a) return;
+  const day = DAYS[a.dayIdx];
+  const any = a.entries.some(e=>e.sets.some(s=>s != null));
+  if (!any){
+    if (confirm('Nothing logged yet. Discard this workout?')) discardWorkout(true);
+    return;
+  }
+  if (!confirm('Finish and save this workout?')) return;
+  const now = new Date().toISOString();
+  const prev = {}, results = [];
+  a.entries.forEach((e, i)=>{
+    const item = day.items[i];
+    if (item.noProg) return;
+    const name = labelOf(item);
+    if (e.sets.every(s=>s == null)){ results.push({name, ok:null, msg:'Skipped, no change'}); return; }
+    if (!(e.lift in prev)) prev[e.lift] = state.lifts[e.lift] ? JSON.parse(JSON.stringify(state.lifts[e.lift])) : null;
+    const r = applyResult(e.lift, e, now);
+    results.push({name, ok:r.ok, msg:r.msg});
+  });
+  const session = {
+    date: now, start: a.start, dayIdx: a.dayIdx,
+    entries: a.entries.map((e,i)=>({lift:e.lift, label:labelOf(day.items[i]), weight:e.weight, targets:e.targets, sets:e.sets, noProg:!!day.items[i].noProg})),
+    results, prev, prevDayIdx: state.lastDayIdx,
+  };
+  state.sessions.push(session);
+  state.lastDayIdx = a.dayIdx;
+  state.active = null;
+  save(); keepAwake(false);
+  summary = session; view = 'summary'; render(); window.scrollTo(0,0);
+}
+
+function discardWorkout(skipConfirm){
+  if (!skipConfirm && !confirm('Discard this workout? Nothing will be saved.')) return;
+  state.active = null; save(); keepAwake(false); view = 'today'; render();
+}
+
+function undoLast(){
+  const s = state.sessions[state.sessions.length-1]; if (!s) return;
+  if (!confirm(`Undo ${DAYS[s.dayIdx].name} from ${fmtDate(s.date)}? Weights go back to what they were before it.`)) return;
+  for (const [id, v] of Object.entries(s.prev || {})){ if (v) state.lifts[id] = v; else delete state.lifts[id]; }
+  state.lastDayIdx = s.prevDayIdx ?? -1;
+  state.sessions.pop(); save(); render();
+}
+
+/* ---------- rest timer ---------- */
+function startRest(sec){ state.active.rest = {end: Date.now() + sec*1000, beeped:false}; }
+let actx = null;
+function unlockAudio(){
+  try { if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume(); } catch(e){}
+}
+function beep(){
+  try {
+    if (!actx) return;
+    [0, 0.25, 0.5].forEach(t=>{
+      const o = actx.createOscillator(), g = actx.createGain();
+      o.frequency.value = 880; o.connect(g); g.connect(actx.destination);
+      const s = actx.currentTime + t;
+      g.gain.setValueAtTime(0.35, s); g.gain.exponentialRampToValueAtTime(0.001, s + 0.2);
+      o.start(s); o.stop(s + 0.2);
+    });
+  } catch(e){}
+}
+function tick(){
+  const el = document.getElementById('rest');
+  const a = state.active;
+  const hdr = document.getElementById('elapsed');
+  if (hdr && a) hdr.textContent = mmss((Date.now() - new Date(a.start)) / 1000);
+  if (!a || !a.rest){ el.hidden = true; return; }
+  const left = (a.rest.end - Date.now()) / 1000;
+  el.hidden = false;
+  if (left > 0){
+    el.classList.remove('done');
+    document.getElementById('restTime').textContent = 'Rest ' + mmss(Math.ceil(left));
+  } else {
+    el.classList.add('done');
+    document.getElementById('restTime').textContent = 'Go: next set';
+    if (!a.rest.beeped){ a.rest.beeped = true; beep(); save(); }
+    if (left < -90){ a.rest = null; save(); }
+  }
+}
+setInterval(tick, 250);
+
+/* ---------- keep screen awake during workout ---------- */
+let wl = null;
+async function keepAwake(on){
+  try {
+    if (on && 'wakeLock' in navigator && !wl){ wl = await navigator.wakeLock.request('screen'); wl.addEventListener('release', ()=>{ wl = null; }); }
+    else if (!on && wl){ await wl.release(); wl = null; }
+  } catch(e){}
+}
+document.addEventListener('visibilitychange', ()=>{ if (document.visibilityState === 'visible' && state.active) keepAwake(true); });
+
+/* ---------- backup ---------- */
+async function exportData(){
+  const json = JSON.stringify(state, null, 1);
+  const name = `garage-lift-backup-${new Date().toISOString().slice(0,10)}.json`;
+  const file = new File([json], name, {type:'application/json'});
+  const mark = ()=>{ state.lastBackup = new Date().toISOString(); save(); render(); };
+  if (navigator.canShare && navigator.canShare({files:[file]})){
+    try { await navigator.share({files:[file], title:'Garage Lift backup'}); mark(); return; }
+    catch(e){ if (e.name === 'AbortError') return; }
+  }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(file); a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  mark();
+}
+document.getElementById('importFile').addEventListener('change', async ev=>{
+  const f = ev.target.files[0]; ev.target.value = '';
+  if (!f) return;
+  try {
+    const s = JSON.parse(await f.text());
+    if (!s || typeof s.lifts !== 'object' || !Array.isArray(s.sessions)) throw new Error('bad');
+    if (!confirm(`Restore backup with ${s.sessions.length} workouts? This replaces everything on this phone.`)) return;
+    state = Object.assign(freshState(), s); save(); view = 'today'; render(); alert('Backup restored.');
+  } catch(e){ alert('That file doesn’t look like a Garage Lift backup.'); }
+});
+
+/* =====================================================================
+   RENDERING
+   ===================================================================== */
+const app = document.getElementById('app');
+
+function render(){
+  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on', b.dataset.v === (view === 'summary' ? 'today' : view)));
+  if (view === 'history') app.innerHTML = renderHistory();
+  else if (view === 'settings') app.innerHTML = renderSettings();
+  else if (view === 'summary' && summary) app.innerHTML = renderSummary();
+  else app.innerHTML = state.active ? renderWorkout() : renderHome();
+  tick();
+}
+
+function weekDots(){
+  const now = new Date(); const dow = (now.getDay() + 6) % 7; // Mon = 0
+  const monday = dayStamp(now) - dow;
+  const worked = new Set(state.sessions.map(s=>dayStamp(s.date)));
+  const labels = ['M','T','W','T','F','S','S'];
+  let n = 0;
+  const html = labels.map((l,i)=>{
+    const on = worked.has(monday + i); if (on) n++;
+    return `<div class="dot ${on?'on':''} ${i===dow?'today':''}">${l}</div>`;
+  }).join('');
+  return {html, n};
+}
+
+function renderHome(){
+  const idx = nextDayIdx(), day = DAYS[idx];
+  const last = state.sessions[state.sessions.length-1];
+  const since = last ? daysSince(last.date) : null;
+  const wk = weekDots();
+  const goalMsg = wk.n >= 4 ? 'Four this week. Great work.' : wk.n === 3 ? 'Goal hit (3). A 4th is a bonus.' : `${wk.n} of 3 this week`;
+
+  let alert = '';
+  if (since != null && since > 12) alert = `<div class="alert">It's been ${since} days. Weights are already lowered for you, so just show up and lift.</div>`;
+  let backup = '';
+  const bkDays = state.lastBackup ? daysSince(state.lastBackup) : null;
+  if (state.sessions.length >= 3 && (bkDays == null || bkDays > 14))
+    backup = `<div class="alert">No backup in ${bkDays == null ? 'a while' : bkDays + ' days'}. <button class="ghost" style="color:#f0c97a;text-decoration:underline;padding:0" data-act="export">Back up now</button></div>`;
+
+  const preview = day.items.map(it=>{
+    const e = buildEntry(it), L = LIFTS[it.lift];
+    const w = L.equip === 'none' ? '' : fmtWeight(L, e.weight) + ' · ';
+    return `<li><span class="grow">${esc(labelOf(it))}${it.optional?' <span class="pill opt">optional</span>':''}</span><span class="r">${w}${fmtTargets(L, e.targets)}</span></li>`;
+  }).join('');
+
+  const others = DAYS.map((d,i)=> i===idx ? '' : `<button data-act="start" data-v="${i}">${esc(d.name)}</button>`).join('');
+
+  return `
+    <h1>Garage Lift</h1>
+    <p class="muted">${last ? `Last workout: ${since===0?'today':since===1?'yesterday':since+' days ago'}` : 'Ready for your first workout'}</p>
+    <div class="card">
+      <div class="row between"><b>This week</b><span class="small muted">${goalMsg}</span></div>
+      <div class="dots">${wk.html}</div>
+    </div>
+    ${alert}${backup}
+    <div class="card">
+      <div class="muted small">NEXT UP</div>
+      <h2>${esc(day.name)}</h2>
+      <div class="muted">${esc(day.sub)} · ~${estMinutes(day,false)} min (${estMinutes(day,true)} with optional)</div>
+      <ul class="list" style="margin:10px 0 14px">${preview}</ul>
+      <button class="primary" data-act="start" data-v="${idx}">Start Workout</button>
+    </div>
+    <details><summary>Do a different day instead</summary><div class="btns">${others}</div></details>
+  `;
+}
+
+function renderWorkout(){
+  const a = state.active, day = DAYS[a.dayIdx];
+  const cards = day.items.map((it, ei)=>{
+    const e = a.entries[ei], L = LIFTS[it.lift];
+    const setsHtml = e.sets.map((r, si)=>{
+      const t = e.targets[si];
+      const cls = r == null ? '' : (r >= t ? 'hit' : 'miss');
+      const txt = r == null ? `<span class="t">${t}${unitOf(L)==='s'?'s':''}</span>` : r;
+      return `<div class="set ${cls}" data-e="${ei}" data-s="${si}">${txt}</div>`;
+    }).join('');
+    let warm = '';
+    if (it.main && L.equip === 'barbell'){
+      const w = warmups(e.weight);
+      if (w.length) warm = `<div class="warm">${w.map(([x,r],wi)=>`<button class="chip ${e.warm[wi]?'on':''}" data-act="warm" data-e="${ei}" data-w="${wi}">${x}×${r}</button>`).join('')}</div>`;
+    }
+    const gapNote = e.factor < 1 ? `<div class="alert">${e.gap} days since last time: lowered ${Math.round((1-e.factor)*100)}% to ease back in.</div>` : '';
+    const weightBtn = L.equip === 'none'
+      ? `<div class="weight">${fmtTargets(L, e.targets)}</div>`
+      : `<button class="weight" data-act="weight" data-e="${ei}">${fmtWeight(L, e.weight)} <small>✎</small></button>`;
+    const plates = L.equip === 'barbell' ? `<div class="plates">${platesFor(e.weight)}</div>` : '';
+    const done = e.sets.every(s=>s != null);
+    return `
+      <div class="card" style="${done?'opacity:.6':''}">
+        <div class="row between">
+          <div class="grow"><b>${esc(labelOf(it))}</b>
+            ${it.main?'<span class="pill main">main</span>':''}${it.optional?'<span class="pill opt">optional</span>':''}</div>
+          <span class="small muted">${L.equip==='none'?'':fmtTargets(L, e.targets)}</span>
+        </div>
+        ${weightBtn}${plates}
+        ${gapNote}
+        ${warm ? '<div class="note">Warm-up (tap to check off):</div>' + warm : ''}
+        <div class="sets">${setsHtml}</div>
+        ${it.note ? `<div class="note">${esc(it.note)}</div>` : ''}
+      </div>`;
+  }).join('');
+
+  return `
+    <div class="row between">
+      <div><h1>${esc(day.name)}</h1><div class="muted">${esc(day.sub)}</div></div>
+      <div class="hdr-time" id="elapsed"></div>
+    </div>
+    <p class="small muted">Tap a circle when you finish a set. Tap again to lower the reps if you fell short. Hold to type a number.</p>
+    ${cards}
+    <button class="good" data-act="finish">Finish Workout</button>
+    <div style="text-align:center;margin-top:10px"><button class="ghost" data-act="discard">Discard workout</button></div>
+  `;
+}
+
+function renderSummary(){
+  const s = summary, day = DAYS[s.dayIdx];
+  const mins = Math.round((new Date(s.date) - new Date(s.start)) / 60000);
+  const rows = s.results.map(r=>`<div class="res"><div class="ic">${r.ok===null?'–':r.ok?'✅':'⚠️'}</div><div><b>${esc(r.name)}</b><div class="small muted">${esc(r.msg)}</div></div></div>`).join('');
+  return `
+    <h1>Done. Nice work.</h1>
+    <p class="muted">${esc(day.name)} · ${mins} min</p>
+    <div class="card"><h2>What happens next time</h2>${rows || '<p class="muted">No tracked lifts.</p>'}</div>
+    <div class="card"><div class="muted small">NEXT WORKOUT</div><h2>${esc(DAYS[nextDayIdx()].name)}</h2><div class="muted">${esc(DAYS[nextDayIdx()].sub)}</div></div>
+    <button class="primary" data-act="nav" data-v="today">Back to Home</button>
+  `;
+}
+
+function renderHistory(){
+  if (!state.sessions.length) return `<h1>History</h1><p class="muted">No workouts yet.</p>`;
+  const items = state.sessions.slice().reverse().map((s, i)=>{
+    const lines = s.entries.filter(e=>e.sets.some(x=>x!=null)).map(e=>{
+      const L = LIFTS[e.lift] || {equip:'barbell'};
+      const w = L.equip === 'none' ? '' : fmtWeight(L, e.weight) + ' — ';
+      return `<li><span class="grow">${esc(e.label)}</span><span class="r">${w}${e.sets.map(x=>x??'–').join(', ')}${unitOf(L)==='s'?'s':''}</span></li>`;
+    }).join('');
+    return `<div class="card">
+      <div class="row between"><b>${esc(DAYS[s.dayIdx].name)}</b><span class="small muted">${fmtDate(s.date)}</span></div>
+      <ul class="list">${lines}</ul>
+      ${i===0?'<button class="ghost small" data-act="undo">Undo this workout</button>':''}
+    </div>`;
+  }).join('');
+  return `<h1>History</h1><p class="muted">${state.sessions.length} workouts logged</p>${items}`;
+}
+
+function renderSettings(){
+  const rows = Object.entries(LIFTS).filter(([,L])=>L.equip !== 'none').map(([id, L])=>{
+    const s = state.lifts[id];
+    const next = s && s.next != null ? s.next : L.start;
+    const last = s && s.lastDate ? `last ${fmtDate(s.lastDate)} @ ${s.last}` : 'not done yet';
+    return `<li><span class="grow">${esc(L.name)}<br><span class="small muted">${last}</span></span>
+      <input type="number" inputmode="decimal" step="5" min="0" value="${next}" data-lift="${id}"></li>`;
+  }).join('');
+  return `
+    <h1>Settings</h1>
+    <div class="card">
+      <h2>Next weights</h2>
+      <p class="small muted">The app sets these for you. Only change one if a weight feels way off. Pull-ups = weight added to bodyweight. Cable = plates on the pin.</p>
+      <ul class="list">${rows}</ul>
+    </div>
+    <div class="card">
+      <h2>Backup</h2>
+      <p class="small muted">Your data lives only on this phone. Save a backup to Files / iCloud Drive every couple of weeks.
+      ${state.lastBackup ? 'Last backup: ' + fmtDate(state.lastBackup) : 'Never backed up.'}</p>
+      <div class="btns"><button data-act="export">Export backup</button><button data-act="import">Restore backup</button></div>
+    </div>
+    <div class="card">
+      <details><summary>How the program works</summary>
+      <div class="small muted">
+        <p><b>Rotation.</b> 4 workouts in order: Push, Pull, Push, Pull. The app always gives you the next one, whether you train 3 or 4 days a week. There's no schedule to fall behind on.</p>
+        <p><b>Heavy bench.</b> 2×3 top sets. If you hit both sets, add 5 lb next time. If you miss, drop 10% and work back up. Back-off sets of 2×8 at ~80%.</p>
+        <p><b>Squat, volume bench, rows.</b> Add 5 lb each time you hit every rep. Miss once and you repeat the weight; miss twice in a row and it resets 10%. Each lift comes around about once a week, so this is a weekly progression, which is the standard approach for intermediate lifters. RDL uses +10 lb.</p>
+        <p><b>Squat form day.</b> ~80% of your main squat with a slow descent and a pause, to groove a neutral pelvis.</p>
+        <p><b>OHP, pull-ups, accessories, abs.</b> Double progression: add reps each time until every set reaches the top of the range, then add weight and reset the reps.</p>
+        <p><b>Time off.</b> If a lift hasn't been done in 13+ days, it's lowered automatically: −5% (≤18 days), −10% (≤4 wks), −15% (≤6 wks), −20% (≤3 mo), −30% (longer). Then it progresses back up from there.</p>
+      </div></details>
+    </div>
+    <div class="card">
+      <h2>Danger zone</h2>
+      <button class="danger" data-act="reset">Erase all data</button>
+    </div>
+    <p class="small muted" style="text-align:center">Garage Lift · data stored on device</p>
+  `;
+}
+
+/* =====================================================================
+   EVENTS
+   ===================================================================== */
+const actions = {
+  nav: d=>{ view = d.v; summary = null; render(); window.scrollTo(0,0); },
+  start: d=>{ unlockAudio(); startWorkout(+d.v); },
+  weight: d=>editWeight(+d.e),
+  warm: d=>toggleWarm(+d.e, +d.w),
+  finish: ()=>finishWorkout(),
+  discard: ()=>discardWorkout(false),
+  undo: ()=>undoLast(),
+  export: ()=>exportData(),
+  import: ()=>document.getElementById('importFile').click(),
+  reset: ()=>{ if (confirm('Erase ALL workouts and weights? Export a backup first if unsure.') && confirm('Really erase everything?')){ state = freshState(); save(); render(); } },
+  restAdd: d=>{ const a = state.active; if (a && a.rest){ a.rest.end = Math.max(Date.now(), a.rest.end) + (+d.v)*1000; a.rest.beeped = false; save(); tick(); } },
+  restSkip: ()=>{ if (state.active){ state.active.rest = null; save(); tick(); } },
+};
+document.addEventListener('click', ev=>{
+  const b = ev.target.closest('[data-act]'); if (!b) return;
+  const f = actions[b.dataset.act]; if (f) f(b.dataset, b);
+});
+
+// Set circles: tap = log / reduce reps, long-press = type a number
+let lp = null;
+document.addEventListener('pointerdown', ev=>{
+  const b = ev.target.closest('.set'); if (!b) return;
+  lp = {b, fired:false, x:ev.clientX, y:ev.clientY};
+  lp.t = setTimeout(()=>{ if (lp){ lp.fired = true; editSetReps(+b.dataset.e, +b.dataset.s); } }, 550);
+});
+document.addEventListener('pointermove', ev=>{
+  if (lp && Math.hypot(ev.clientX-lp.x, ev.clientY-lp.y) > 12){ clearTimeout(lp.t); lp = null; }
+});
+document.addEventListener('pointerup', ev=>{
+  if (!lp) return;
+  clearTimeout(lp.t);
+  const {b, fired} = lp; lp = null;
+  if (!fired && ev.target.closest('.set') === b) tapSet(+b.dataset.e, +b.dataset.s);
+});
+document.addEventListener('pointercancel', ()=>{ if (lp){ clearTimeout(lp.t); lp = null; } });
+document.addEventListener('contextmenu', ev=>{ if (ev.target.closest('.set')) ev.preventDefault(); });
+
+document.addEventListener('change', ev=>{
+  const inp = ev.target.closest('input[data-lift]'); if (!inp) return;
+  const id = inp.dataset.lift, n = parseFloat(inp.value);
+  if (isNaN(n) || n < 0) return;
+  const s = state.lifts[id] || {last:null, lastDate:null, failStreak:0, targets:null};
+  s.next = n; state.lifts[id] = s; save();
+});
+
+/* ---------- boot ---------- */
+if (state.active) keepAwake(true);
+render();
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')){
+  navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(()=>{});
+</script>
+</body>
+</html>

@@ -1,0 +1,40 @@
+
+These are base requirements, but I want you to build set of workouts from this. 
+I am working out in a garage gym with the equipment listed. 
+
+Equipment:
+Titan T2 cage with cable extension kit
+Barbells and bar
+Adjustable dumbbells up to 70 lb each
+Bench
+
+The tool should eliminate as much of choosing weights as possible, utilizing formulas to calculate recommended weights based on previous lifts weights and time since that day was done last (ie, if I don’t work out for a week, it should recommend something different than when I am consistent).
+
+Workout requirements
+2 mainly push days, 2 mainly pull days
+
+Back squat: two of the days, with the main squat day having sets of 5 utilizing a progression scheme that is most recommended for intermediate lifters. Second day should be form work. I squat high bar with heels elevated.
+
+Bench: two of the days. One day should be: heavy for 2 sets of 3, followed by two sets of 8 and utilize a progression scheme (I have liked increasing by 5 lb after every successful day, then dropping 10% and working back up after a failure day).
+
+Second bench day should be sets of 5 to get some more bench volume
+
+Pull ups and barbell rows should be utilized.
+
+Every day should have an ab workout.
+
+Overhead press should be utilized.
+
+Current lifting details:
+    - I am a 165 lb male that is 5'10". Right now, I can probably bench 225 for 3, 4 max. 
+    My squat form is undergoing a rework because I realized that I have been squatting with anterior pelvic tilt for years.
+    I squat high bar with my heels elevated, but I just started elevating my heels and am only comfortably doing 3x5 reps with 185 lbs.
+    standing Overhead barbell press: Can do 6 with 95 lb
+    barbell row: can do 8 with 155 lb.
+    pull ups - can do 3 sets of 10 with adequate rest 
+    
+
+Life details: 
+    I work 50 hour weeks and need workouts that aren't crazy long to keep me from burning out on lifting.
+    I think I would only plausibly work out 3x a week, but I would love to do 4 if I could motivate myself.
+    I want the tool to largely choose the weights and eliminate much thinking as possible to eliminate road blocks that would make me work out less frequently.
