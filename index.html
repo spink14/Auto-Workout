@@ -164,13 +164,33 @@ const DAYS = [
 /* =====================================================================
    STATE
    ===================================================================== */
-function freshState(){ return {version:1, lifts:{}, sessions:[], lastDayIdx:-1, active:null, lastBackup:null}; }
+function freshState(){ return {version:2, lifts:{}, sessions:[], lastDayIdx:-1, active:null, lastBackup:null}; }
 function load(){
   try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.lifts && s.sessions) return s; } catch(e){}
   return freshState();
 }
 let state = load();
 function save(){ localStorage.setItem(KEY, JSON.stringify(state)); }
+
+// v2 fix: older versions stored a separate rep target per set (e.g. 11/11/8 after a 10/10/6 miss).
+// Collapse those back to the single target used in that lift's last session.
+function migrate(s){
+  if ((s.version || 1) >= 2) return s;
+  for (const [id, ls] of Object.entries(s.lifts)){
+    const t = ls && ls.targets;
+    if (!Array.isArray(t) || !t.length || t.every(x=>x === t[0])) continue;
+    let fixed = Math.min(...t);
+    for (let i = s.sessions.length - 1; i >= 0; i--){
+      const e = s.sessions[i].entries.find(x=>x.lift === id && !x.noProg && x.sets.some(r=>r != null));
+      if (e){ fixed = Math.min(...e.targets); break; }
+    }
+    ls.targets = t.map(()=>fixed);
+  }
+  s.version = 2;
+  return s;
+}
+state = migrate(state);
+save();
 let view = 'today';
 let summary = null;
 
@@ -291,32 +311,35 @@ function applyResult(id, e, dateISO){
       if (fs >= 2){ next = roundW(L, done*0.9); fs = 0; msg = `Missed twice in a row → reset to ${W(next)} and build back up`; }
       else msg = `Missed → repeat ${W(done)} next time`;
     }
-  } else { // double progression
+  } else { // double progression: ONE rep target shared by every set
     const step = L.unit === 'sec' ? 5 : 1;
     const minW = L.equip === 'bodyweight' ? 0 : 5;
-    if (got.every(r=>r >= L.max)){
+    const u = unitOf(L);
+    const T = Math.min(...tg), minGot = Math.min(...got);
+    let nt = T;
+    if (minGot >= L.max){                       // every set at top of range
       ok = true; fs = 0;
       if (L.inc > 0 && done + L.inc <= (L.maxW || 9999)){
-        next = done + L.inc; targets = got.map(()=>L.min);
-        msg = `Top of range! → ${W(next)}, back to ${L.min}${unitOf(L)}`;
+        next = done + L.inc; nt = L.min;
+        msg = `Top of range! → ${W(next)}, back to ${L.min}${u} per set`;
       } else {
-        targets = got.map(()=>L.max);
+        nt = L.max;
         msg = L.inc > 0 ? 'Maxed out on weight: slow the tempo or add a pause' : 'Maxed out: slow it down or make it harder';
       }
-    } else if (got.some(r=>r < L.min)){
-      ok = false; fs++;
-      if (fs >= 2 && L.inc > 0 && done - L.inc >= minW){
-        next = done - L.inc; targets = got.map(()=>L.min); fs = 0;
-        msg = `Below range twice → drop to ${W(next)}`;
-      } else {
-        targets = got.map(r=>clamp(r+step, L.min, L.max));
-        msg = `Below range → same weight, aim for ${L.min}${unitOf(L)}+`;
-      }
-    } else {
+    } else if (minGot >= T){                    // hit the target on every set
       ok = true; fs = 0;
-      targets = got.map(r=>clamp(r+step, L.min, L.max));
-      msg = `Next time beat it: ${targets.join(' / ')}${unitOf(L)} @ ${W(next)}`;
+      nt = clamp(Math.max(T + step, minGot), L.min, L.max);
+      msg = `All sets hit → ${nt}${u} per set next time @ ${W(next)}`;
+    } else {                                    // missed at least one set
+      ok = false; fs++;
+      if (fs >= 2){
+        fs = 0;
+        if (T > L.min){ nt = Math.max(L.min, T - step); msg = `Missed twice in a row → target eased to ${nt}${u} per set`; }
+        else if (L.inc > 0 && done - L.inc >= minW){ next = done - L.inc; nt = L.min; msg = `Missed twice in a row → drop to ${W(next)}`; }
+        else msg = `Missed again → stick with ${T}${u} per set`;
+      } else msg = `Missed a set → repeat ${T}${u} per set next time`;
     }
+    targets = got.map(()=>nt);
   }
   state.lifts[id] = {next, last:done, lastDate:dateISO, failStreak:fs, targets};
   return {ok, msg};
@@ -682,7 +705,7 @@ function renderSettings(){
         <p><b>Heavy bench.</b> 2×3 top sets. If you hit both sets, add 5 lb next time. If you miss, drop 10% and work back up. Back-off sets of 2×8 at ~80%.</p>
         <p><b>Squat, volume bench, rows.</b> Add 5 lb each time you hit every rep. Miss once and you repeat the weight; miss twice in a row and it resets 10%. Each lift comes around about once a week, so this is a weekly progression, which is the standard approach for intermediate lifters. RDL uses +10 lb.</p>
         <p><b>Squat form day.</b> ~80% of your main squat with a slow descent and a pause, to groove a neutral pelvis.</p>
-        <p><b>OHP, pull-ups, accessories, abs.</b> Double progression: add reps each time until every set reaches the top of the range, then add weight and reset the reps.</p>
+        <p><b>OHP, pull-ups, accessories, abs.</b> Double progression with one rep target for every set. Hit it on all sets and the target goes up 1 rep. Miss a set and you repeat it; miss twice in a row and the target eases down 1. When every set reaches the top of the range, add weight and reset the reps.</p>
         <p><b>Time off.</b> If a lift hasn't been done in 13+ days, it's lowered automatically: −5% (≤18 days), −10% (≤4 wks), −15% (≤6 wks), −20% (≤3 mo), −30% (longer). Then it progresses back up from there.</p>
       </div></details>
     </div>

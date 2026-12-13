@@ -1,6 +1,6 @@
 // Offline support: serve cached files instantly, refresh the cache in the background.
 // Bump VERSION when you change files so old caches get cleaned up.
-const VERSION = 'garage-lift-v1';
+const VERSION = 'garage-lift-v2';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
