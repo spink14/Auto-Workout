@@ -67,6 +67,9 @@ nav button.on{color:var(--accent);font-weight:700}
 #rest button{padding:8px 10px;font-size:14px}
 @keyframes pulse{50%{opacity:.75}}
 input[type=number]{font:inherit;width:90px;padding:8px;border-radius:10px;border:1px solid var(--line);background:var(--card2);color:var(--text);text-align:right}
+.ins{display:flex;gap:8px;align-items:flex-end}
+.ins label{display:flex;flex-direction:column;align-items:flex-end;gap:2px;font-size:12px;color:var(--muted);white-space:nowrap}
+input.reps{width:64px}
 .res{display:flex;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
 .res:last-child{border-bottom:0}
 .res .ic{font-size:18px;width:22px;text-align:center}
@@ -260,15 +263,47 @@ function labelOf(item){ return item.label || LIFTS[item.lift].name; }
 /* =====================================================================
    RECOMMENDATION ENGINE
    ===================================================================== */
+// Time off for rep-range (double progression) lifts: cut REPS first, weight only as a last resort.
+// The planned weight × reps is turned into an estimated max (Epley: w × (1 + reps/30)) and lowered by
+// half the gapFactor cut, because rep work holds up better than a heavy single. Then we find the reps
+// that match at the same weight; only if that falls below the range does the weight drop a step.
+const BW_EST = 180; // rough bodyweight, so pull-up math counts the body and not just the added plate
+function easeDouble(L, w, reps, factor){
+  const step = L.unit === 'sec' ? 5 : 1;
+  const bw = L.equip === 'bodyweight' ? BW_EST : 0;
+  const f = 1 - (1 - factor) / 2;
+  const goal = (1 + reps/30) * (w + bw) * f;
+  const repsAt = x => Math.round((((x + bw) > 0 ? goal / (x + bw) : (1 + reps/30) * f) - 1) * 30 / step) * step;
+  const minW = L.equip === 'barbell' ? BAR : (L.equip === 'bodyweight' ? 0 : 5);
+  let r = Math.min(repsAt(w), reps - step);          // always at least one step easier than planned
+  while (r < L.min && L.inc > 0 && w - L.inc >= minW){ w -= L.inc; r = repsAt(w); }
+  return {weight:w, reps:clamp(r, L.min, L.max)};
+}
+
 function liftRec(id, nSets, fixedReps){
   const L = LIFTS[id], s = state.lifts[id];
   let weight = (s && s.next != null) ? s.next : L.start;
-  let gap = null, factor = 1;
-  if (s && s.lastDate){ gap = daysSince(s.lastDate); factor = gapFactor(gap); }
-  let base = (L.scheme === 'double' && s && s.targets) ? s.targets : [];
-  if (factor < 1 && s.last != null){
-    weight = Math.min(weight, roundW(L, s.last * factor, true));
-    base = [];
+  let gap = null, factor = 1, gapMsg = '';
+  // A manual edit in Settings counts as "this is where I am now" and restarts the time-off clock.
+  const manual = !!(s && s.setAt && (!s.lastDate || s.setAt > s.lastDate));
+  const since = s && (manual ? s.setAt : s.lastDate);
+  if (since){ gap = daysSince(since); factor = gapFactor(gap); }
+  const dbl = L.scheme === 'double' && !fixedReps;
+  let base = (dbl && s && s.targets) ? s.targets : [];
+  if (factor < 1){
+    if (dbl){
+      const planR = clamp(base[0] ?? (L.startReps || L.min), L.min, L.max);
+      const r = easeDouble(L, weight, planR, factor);
+      weight = r.weight; base = [r.reps];
+      gapMsg = `${gap} days since last time: eased to ${r.reps}${unitOf(L) || " reps"} per set` +
+               (L.equip === 'none' ? '' : ` @ ${fmtWeight(L, weight)}`) + ' to get back in.';
+    } else {
+      const ref = manual ? s.next : s.last;
+      if (ref != null){
+        weight = Math.min(weight, roundW(L, ref * factor, true));
+        gapMsg = `${gap} days since last time: lowered ${Math.round((1-factor)*100)}% to ease back in.`;
+      } else factor = 1;
+    }
   }
   const targets = [];
   for (let i=0; i<nSets; i++){
@@ -278,7 +313,7 @@ function liftRec(id, nSets, fixedReps){
       targets.push(clamp(t, L.min, L.max));
     }
   }
-  return {weight, targets, gap, factor};
+  return {weight, targets, gap, factor, gapMsg};
 }
 
 function buildEntry(item){
@@ -286,10 +321,10 @@ function buildEntry(item){
   let r;
   if (item.pct){
     const p = liftRec(item.lift, 1, 1);
-    r = {weight: roundW(L, p.weight * item.pct), targets: Array(item.sets).fill(item.reps), gap:p.gap, factor:p.factor};
+    r = {weight: roundW(L, p.weight * item.pct), targets: Array(item.sets).fill(item.reps), gap:p.gap, factor:p.factor, gapMsg:p.gapMsg};
   } else r = liftRec(item.lift, item.sets, item.reps);
   return {lift:item.lift, weight:r.weight, targets:r.targets, sets:Array(item.sets).fill(null),
-          gap:r.gap, factor:r.factor, warm:[], manual:false};
+          gap:r.gap, factor:r.factor, gapMsg:r.gapMsg, warm:[], manual:false};
 }
 
 function applyResult(id, e, dateISO){
@@ -614,7 +649,7 @@ function renderWorkout(){
       const w = warmups(e.weight);
       if (w.length) warm = `<div class="warm">${w.map(([x,r],wi)=>`<button class="chip ${e.warm[wi]?'on':''}" data-act="warm" data-e="${ei}" data-w="${wi}">${x}×${r}</button>`).join('')}</div>`;
     }
-    const gapNote = e.factor < 1 ? `<div class="alert">${e.gap} days since last time: lowered ${Math.round((1-e.factor)*100)}% to ease back in.</div>` : '';
+    const gapNote = e.factor < 1 ? `<div class="alert">${esc(e.gapMsg || `${e.gap} days since last time: lowered ${Math.round((1-e.factor)*100)}% to ease back in.`)}</div>` : '';
     const weightBtn = L.equip === 'none'
       ? `<div class="weight">${fmtTargets(L, e.targets)}</div>`
       : `<button class="weight" data-act="weight" data-e="${ei}">${fmtWeight(L, e.weight)} <small>✎</small></button>`;
@@ -678,18 +713,24 @@ function renderHistory(){
 }
 
 function renderSettings(){
-  const rows = Object.entries(LIFTS).filter(([,L])=>L.equip !== 'none').map(([id, L])=>{
-    const s = state.lifts[id];
-    const next = s && s.next != null ? s.next : L.start;
-    const last = s && s.lastDate ? `last ${fmtDate(s.lastDate)} @ ${s.last}` : 'not done yet';
-    return `<li><span class="grow">${esc(L.name)}<br><span class="small muted">${last}</span></span>
-      <input type="number" inputmode="decimal" step="5" min="0" value="${next}" data-lift="${id}"></li>`;
+  const rows = Object.entries(LIFTS).map(([id, L])=>{
+    const s = state.lifts[id], dbl = L.scheme === 'double';
+    const r = liftRec(id, 1, dbl ? null : 1);   // what the next workout will actually give you
+    const lastW = s && s.last != null && L.equip !== 'none' ? ` @ ${s.last}` : '';
+    const last = s && s.lastDate ? `last ${fmtDate(s.lastDate)}${lastW}` : 'not done yet';
+    const eased = r.factor < 1 ? '<br><span class="small eased" style="color:#f0c97a">eased for time off</span>' : '';
+    const wIn = L.equip === 'none' ? '' :
+      `<label>lb<input type="number" inputmode="decimal" step="5" min="0" value="${r.weight}" data-lift="${id}" data-f="w"></label>`;
+    const rIn = !dbl ? '' :
+      `<label>${L.unit === 'sec' ? 'sec' : 'reps'} (${L.min}–${L.max})<input class="reps" type="number" inputmode="numeric" step="${L.unit==='sec'?5:1}" min="${L.min}" max="${L.max}" value="${r.targets[0]}" data-lift="${id}" data-f="r"></label>`;
+    return `<li><span class="grow">${esc(L.name)}<br><span class="small muted">${last}</span>${eased}</span>
+      <span class="ins">${wIn}${rIn}</span></li>`;
   }).join('');
   return `
     <h1>Settings</h1>
     <div class="card">
-      <h2>Next weights</h2>
-      <p class="small muted">The app sets these for you. Only change one if a weight feels way off. Pull-ups = weight added to bodyweight. Cable = plates on the pin.</p>
+      <h2>Next weights &amp; reps</h2>
+      <p class="small muted">The app sets these for you. Only change one if it feels way off. Reps are the per-set target for lifts with a rep range. Pull-ups = weight added to bodyweight. Cable = plates on the pin.</p>
       <ul class="list">${rows}</ul>
     </div>
     <div class="card">
@@ -706,7 +747,8 @@ function renderSettings(){
         <p><b>Squat, volume bench, rows.</b> Add 5 lb each time you hit every rep. Miss once and you repeat the weight; miss twice in a row and it resets 10%. Each lift comes around about once a week, so this is a weekly progression, which is the standard approach for intermediate lifters. RDL uses +10 lb.</p>
         <p><b>Squat form day.</b> ~80% of your main squat with a slow descent and a pause, to groove a neutral pelvis.</p>
         <p><b>OHP, pull-ups, accessories, abs.</b> Double progression with one rep target for every set. Hit it on all sets and the target goes up 1 rep. Miss a set and you repeat it; miss twice in a row and the target eases down 1. When every set reaches the top of the range, add weight and reset the reps.</p>
-        <p><b>Time off.</b> If a lift hasn't been done in 13+ days, it's lowered automatically: −5% (≤18 days), −10% (≤4 wks), −15% (≤6 wks), −20% (≤3 mo), −30% (longer). Then it progresses back up from there.</p>
+        <p><b>Time off, barbell lifts.</b> If squat, bench, row or RDL hasn't been done in 13+ days, it's lowered automatically: −5% (≤18 days), −10% (≤4 wks), −15% (≤6 wks), −20% (≤3 mo), −30% (longer). Then it progresses back up from there.</p>
+        <p><b>Time off, rep-range lifts.</b> OHP, pull-ups, accessories and abs drop reps instead of weight: about 1 rep per set after ~2 weeks off, 2 after 3–4 weeks, more for longer breaks. Weight only comes down a step if the reps would fall below the bottom of the range. Changing a lift here restarts its time-off clock.</p>
       </div></details>
     </div>
     <div class="card">
@@ -760,10 +802,24 @@ document.addEventListener('contextmenu', ev=>{ if (ev.target.closest('.set')) ev
 
 document.addEventListener('change', ev=>{
   const inp = ev.target.closest('input[data-lift]'); if (!inp) return;
-  const id = inp.dataset.lift, n = parseFloat(inp.value);
-  if (isNaN(n) || n < 0) return;
+  // Save the whole row (weight + reps) as shown, so editing one doesn't lose an eased value in the other.
+  const id = inp.dataset.lift, L = LIFTS[id], li = inp.closest('li');
+  const wIn = li.querySelector('input[data-f="w"]'), rIn = li.querySelector('input[data-f="r"]');
+  const w = wIn ? parseFloat(wIn.value) : null;
+  if (wIn && (isNaN(w) || w < 0)) return;
+  let reps = null;
+  if (rIn){
+    const step = L.unit === 'sec' ? 5 : 1;
+    reps = Math.round(parseFloat(rIn.value) / step) * step;
+    if (isNaN(reps)) return;
+    reps = clamp(reps, L.min, L.max); rIn.value = reps;
+  }
   const s = state.lifts[id] || {last:null, lastDate:null, failStreak:0, targets:null};
-  s.next = n; state.lifts[id] = s; save();
+  if (wIn) s.next = w;
+  if (rIn) s.targets = [reps];
+  s.failStreak = 0; s.setAt = new Date().toISOString();
+  state.lifts[id] = s; save();
+  const note = li.querySelector('.eased'); if (note) note.remove();
 });
 
 /* ---------- boot ---------- */
